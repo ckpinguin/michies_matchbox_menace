@@ -573,6 +573,11 @@
     flex-wrap: wrap;
     margin-bottom: 0.2rem;
   }
+  .box-state {
+    font-size: 0.7rem; border: 1px solid var(--hairline-strong); border-radius: 4px;
+    padding: 0.05rem 0.4rem; color: var(--ink-2);
+  }
+  .box-state.fresh { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   /* The box's position as a small playfield, beside its number and note. */
   .box-head { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1rem; }
   .box-head-text { min-width: 0; }
@@ -2342,11 +2347,14 @@ var MenaceEngine = (function () {
   }
 
   // A box's heading: its position drawn as a small 3×3 playfield with a spoken equivalent, then
-  // the box's number and (optionally) a note.
-  function boxHeadHTML(box, noteHTML) {
+  // the box's number, whether this game opened it for the first time, and (optionally) a note.
+  // game.provisional keeps its keys after the commit, so the label outlives the game.
+  function boxHeadHTML(box, game, noteHTML) {
+    const fresh = game.provisional.has(box.positionKey);
     return '<div class="box-head"><div class="mini-board mini-board-head" aria-hidden="true">' +
       box.canonicalBoard.map((mark) => '<div class="mini-cell">' + markSVG(mark) + "</div>").join("") + "</div>" +
       '<div class="box-head-text"><div class="box-id"><span>Box #' + box.discoveryIndex + "</span>" +
+      '<span class="box-state' + (fresh ? ' fresh">Fresh' : '">Already discovered') + "</span>" +
       '<span class="sr-only">' + positionSentence(box.canonicalBoard) + "</span></div>" + (noteHTML || "") + "</div></div>";
   }
 
@@ -2575,10 +2583,10 @@ var MenaceEngine = (function () {
     return svg + (o.nested ? "</g>" : "</svg>");
   }
 
-  function boxCardHTML(box, step, delta, outcome, committed) {
+  function boxCardHTML(box, game, step, delta, committed) {
     const tierWord = TIER_LABEL[box.moveNumber] || (box.moveNumber + "th");
     let html = "";
-    html += boxHeadHTML(box, '<p class="box-note">Opened on MENACE’s ' + tierWord + " move · " + beadWord(totalBeads(box)) + " inside</p>");
+    html += boxHeadHTML(box, game, '<p class="box-note">Opened on MENACE’s ' + tierWord + " move · " + beadWord(totalBeads(box)) + " inside</p>");
 
     // FR-008: say when the box is drawn in a different orientation from the real board.
     if (step && step.transformIndex !== 0) {
@@ -2605,7 +2613,7 @@ var MenaceEngine = (function () {
       if (delta && delta.colorIdx === rep) {
         const change = delta.after - delta.before;
         const sign = change > 0 ? "+" + change : change < 0 ? "−" + Math.abs(change) : "±0";
-        deltaHtml = '<span class="delta ' + outcome + '">' + sign + "</span>";
+        deltaHtml = '<span class="delta ' + game.outcome + '">' + sign + "</span>";
       }
       const same = group.length > 1
         ? ' <span class="same-as">(same as ' + group.slice(1).map((i) => i + 1).join(", ") + ")</span>"
@@ -2635,7 +2643,7 @@ var MenaceEngine = (function () {
       const delta = deltas ? deltas.find(d => d.positionKey === step.positionKey) : null;
       const tierWord = TIER_LABEL[box.moveNumber] || (box.moveNumber + "th");
       html += '<div class="box-entry"><p class="box-entry-eyebrow">' + tierWord + " move</p>" +
-        boxCardHTML(box, step, delta, game.outcome, Boolean(deltas)) + "</div>";
+        boxCardHTML(box, game, step, delta, Boolean(deltas)) + "</div>";
     });
 
     if (game.resignedAt) {
@@ -2653,7 +2661,7 @@ var MenaceEngine = (function () {
             (opening ? " This is its opening box, so it can’t start any game until you reset MENACE or load a saved one." : "") + "</p>";
         html += '<div class="box-entry box-entry-resigned"><p class="box-entry-eyebrow">' + tierWord + " move · " +
           (simple ? copyText("boxPanel.gaveUp") : "resigned") + "</p>" +
-          boxHeadHTML(box) +
+          boxHeadHTML(box, game) +
           '<div class="box-body"><div class="matchbox-wrap">' + matchboxSVG(box) + "</div></div>" +
           note + "</div>";
       }

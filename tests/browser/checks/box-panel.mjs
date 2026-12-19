@@ -128,4 +128,41 @@ export default [
       ctx.assert(info.ledger.every((l) => /^box square [1-9]/.test(l)), `Unqualified ledger rows: ${info.ledger.join(" | ")}`);
     },
   },
+  {
+    name: "fresh-boxes",
+    spec: "box panel: fresh or already discovered",
+    timeout: 90000,
+    async run(ctx) {
+      const read = () => ctx.eval(() => [...document.querySelectorAll("#box-panel .box-entry")].map((entry) => ({
+        box: Number(entry.querySelector(".box-id > span:first-child").textContent.replace(/[^0-9]/g, "")),
+        label: entry.querySelector(".box-state")?.textContent.trim() || null,
+      })));
+      const discovered = () => ctx.eval(() =>
+        Number(document.querySelector('[data-stat="boxes"] .value').textContent.split("/")[0].trim()));
+      // Boxes are numbered in discovery order, so a number above the count before the game is new.
+      const verify = (entries, known, when) => {
+        ctx.assert(entries.length > 0, `No boxes are shown ${when}`);
+        for (const e of entries) {
+          const want = e.box > known ? "Fresh" : "Already discovered";
+          ctx.assert(e.label === want, `Box #${e.box} says "${e.label}" ${when}, expected "${want}" (${known} known before)`);
+        }
+      };
+
+      await ctx.selectOpponent("random");
+      const seen = new Set();
+      for (let game = 0; game < 4; game++) {
+        const known = await discovered();
+        if (game > 0) await ctx.click("#new-game-btn");
+        await ctx.waitFor(() => document.querySelector("#board").dataset.state !== "over" &&
+          document.querySelectorAll("#box-panel .box-entry").length > 0);
+        verify(await read(), known, `during game ${game + 1}`);
+        await ctx.waitGameOver();
+        // The label must survive the commit, when fresh boxes join the drawer.
+        const entries = await read();
+        verify(entries, known, `after game ${game + 1}`);
+        entries.forEach((e) => seen.add(e.label));
+      }
+      ctx.assert(seen.size === 2, `Only saw: ${[...seen].join(", ")}`);
+    },
+  },
 ];
