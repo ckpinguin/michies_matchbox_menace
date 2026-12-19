@@ -573,13 +573,10 @@
     flex-wrap: wrap;
     margin-bottom: 0.2rem;
   }
-  .box-id .code {
-    background: var(--surface-2);
-    border: 1px solid var(--hairline);
-    padding: 0.1rem 0.45rem;
-    border-radius: 4px;
-    letter-spacing: 0.03em;
-  }
+  /* The box's position as a small playfield, beside its number and note. */
+  .box-head { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1rem; }
+  .box-head-text { min-width: 0; }
+  .box-head .box-note { margin-bottom: 0; }
   .box-note {
     font-size: 0.8rem;
     color: var(--ink-muted);
@@ -630,6 +627,9 @@
     position: relative;
   }
   .mini-cell svg.mark { width: 62%; height: 62%; }
+  .mini-board.mini-board-head { width: 84px; gap: 3px; padding: 3px; flex: none; }
+  .mini-board-head .mini-cell { border-radius: 2px; }
+  .mini-board-head .mini-cell svg.mark { width: 76%; height: 76%; }
   .bead-chip {
     width: 74%; height: 74%;
     border-radius: 50%;
@@ -829,11 +829,6 @@
   }
   .drawer-item-body { display: flex; gap: 0.8rem; align-items: flex-start; }
   .drawer-item-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; min-width: 0; }
-  .drawer-item .code {
-    font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.03em;
-    background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 4px;
-    padding: 0.05rem 0.35rem;
-  }
   .mini-board.mini-board-sm { width: 100px; gap: 3px; padding: 3px; flex: none; }
   .mini-board-sm .bead-chip { font-size: 0.66rem; }
   .mark-glyph { font-family: var(--font-mono); font-size: 1rem; line-height: 1; font-weight: 600; }
@@ -2346,10 +2341,13 @@ var MenaceEngine = (function () {
       .filter(Boolean).join("; ") + ".";
   }
 
-  // The position code, in the board's own symbols, with a spoken equivalent.
-  function codeHTML(board) {
-    return '<span class="code" aria-hidden="true">' + board.map(glyph).join("") + "</span>" +
-      '<span class="sr-only">' + positionSentence(board) + "</span>";
+  // A box's heading: its position drawn as a small 3×3 playfield with a spoken equivalent, then
+  // the box's number and (optionally) a note.
+  function boxHeadHTML(box, noteHTML) {
+    return '<div class="box-head"><div class="mini-board mini-board-head" aria-hidden="true">' +
+      box.canonicalBoard.map((mark) => '<div class="mini-cell">' + markSVG(mark) + "</div>").join("") + "</div>" +
+      '<div class="box-head-text"><div class="box-id"><span>Box #' + box.discoveryIndex + "</span>" +
+      '<span class="sr-only">' + positionSentence(box.canonicalBoard) + "</span></div>" + (noteHTML || "") + "</div></div>";
   }
 
   function groupOf(box, square) {
@@ -2580,8 +2578,7 @@ var MenaceEngine = (function () {
   function boxCardHTML(box, step, delta, outcome, committed) {
     const tierWord = TIER_LABEL[box.moveNumber] || (box.moveNumber + "th");
     let html = "";
-    html += '<div class="box-id"><span>Box #' + box.discoveryIndex + "</span>" + codeHTML(box.canonicalBoard) + "</div>";
-    html += '<p class="box-note">Opened on MENACE’s ' + tierWord + " move · " + beadWord(totalBeads(box)) + " inside</p>";
+    html += boxHeadHTML(box, '<p class="box-note">Opened on MENACE’s ' + tierWord + " move · " + beadWord(totalBeads(box)) + " inside</p>");
 
     // FR-008: say when the box is drawn in a different orientation from the real board.
     if (step && step.transformIndex !== 0) {
@@ -2621,7 +2618,7 @@ var MenaceEngine = (function () {
     return html;
   }
 
-  const BOX_LEGEND = '<p class="box-legend" aria-hidden="true"><span>◯ MENACE</span><span>✕ opponent</span><span>· empty</span></p>';
+  const BOX_LEGEND = '<p class="box-legend" aria-hidden="true"><span>◯ MENACE</span><span>✕ opponent</span></p>';
 
   function renderBoxPanel() {
     const game = ui.view ? ui.view.game : null;
@@ -2656,7 +2653,7 @@ var MenaceEngine = (function () {
             (opening ? " This is its opening box, so it can’t start any game until you reset MENACE or load a saved one." : "") + "</p>";
         html += '<div class="box-entry box-entry-resigned"><p class="box-entry-eyebrow">' + tierWord + " move · " +
           (simple ? copyText("boxPanel.gaveUp") : "resigned") + "</p>" +
-          '<div class="box-id"><span>Box #' + box.discoveryIndex + "</span>" + codeHTML(box.canonicalBoard) + "</div>" +
+          boxHeadHTML(box) +
           '<div class="box-body"><div class="matchbox-wrap">' + matchboxSVG(box) + "</div></div>" +
           note + "</div>";
       }
@@ -3907,7 +3904,7 @@ var MenaceEngine = (function () {
     return '<li class="drawer-item' + (used ? " used" : "") + '">' +
       '<h3 class="drawer-box-title">Box #' + box.discoveryIndex + " · " + tierWord + " move · " + beadWord(total) + "</h3>" +
       '<div class="drawer-item-body">' + miniBoardHTML(box, null, "mini-board mini-board-sm", true) +
-      '<div class="drawer-item-meta"><span class="code" aria-hidden="true">' + box.canonicalBoard.map(glyph).join("") + "</span>" + badges + "</div></div>" +
+      (badges ? '<div class="drawer-item-meta">' + badges + "</div>" : "") + "</div>" +
       '<p class="sr-only">' + beadListText(box) + "</p></li>";
   }
 

@@ -11,9 +11,9 @@ function readDrawer() {
       beads: m ? Number(m[3]) : null,
       used: li.textContent.includes("Used last game"),
       empty: li.textContent.includes("Empty: MENACE resigns here"),
-      hasMiniBoard: Boolean(li.querySelector('[aria-hidden="true"] .mini-cell')),
+      cells: li.querySelectorAll('.mini-board[aria-hidden="true"] .mini-cell').length,
+      marks: [...li.querySelectorAll(".mini-cell")].map((c) => c.querySelector(".mark-glyph")?.textContent || "·").join(""),
       srText: li.querySelector(".sr-only")?.textContent.trim() || "",
-      code: li.querySelector(".code")?.textContent.trim() || "",
     };
   });
   const toggle = document.querySelector("#drawer-toggle");
@@ -74,7 +74,7 @@ export default [
       ctx.assert(m, `Count line: ${d.count}`);
       ctx.assert(Number(m[2]) === d.statBoxes && Number(m[1]) === d.statBoxes, `Count ${d.count} vs ${d.statBoxes} discovered`);
       ctx.assert(d.items.length === d.statBoxes, `${d.items.length} cards for ${d.statBoxes} boxes`);
-      ctx.assert(d.items.every((i) => i.box !== null && i.hasMiniBoard && /^[◯✕·]{9}$/.test(i.code)), "Malformed card");
+      ctx.assert(d.items.every((i) => i.box !== null && i.cells === 9 && /^[◯✕·]{9}$/.test(i.marks)), "Malformed card");
       ctx.assert(d.items.every((i) => /Beads:/.test(i.srText)), "Cards need a spoken bead list");
       ctx.assert(d.items.every((it, k) => k === 0 || it.box > d.items[k - 1].box), "Default order is not discovery order");
 

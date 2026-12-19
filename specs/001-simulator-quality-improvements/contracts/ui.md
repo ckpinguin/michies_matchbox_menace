@@ -56,7 +56,7 @@ While training runs, every control except **Stop** is unavailable: `disabled` fo
 
 ## Box panel ("The boxes MENACE used this game")
 
-- **Position code**: written with ◯ (MENACE), ✕ (opponent) and · (empty), with a legend line: "◯ MENACE · ✕ opponent · · empty" (FR-007).
+- **Box position**: drawn beside "Box #i" as a small 3×3 board that looks like the playfield, with the same ◯ (MENACE) and ✕ (opponent) marks and blank empty squares. It is `aria-hidden`, with a spoken equivalent ("Position: …"). A legend line reads "◯ MENACE  ✕ opponent" (FR-007).
 - **Orientation notice**: shown when `transformIndex ≠ 0`. "This box shows the board ‹transform name›. The bead for box square c was played on board square r." (FR-008)
 - **Shared-colour notice** *(added in Convergence, T080)*: shown when `transformIndex = 0` but the drawn bead stands for several squares (Michie 1963). "The bead for box square c (same as d, e) was played on board square r." (US6/AC4). The drawn bead's ledger row has `class="drawn"`.
 - **Ledger**: one row per move group: "box square c (same as d, e) — k beads", plus the ± badge after commit. Badge text uses the `--status-*-ink` tokens.

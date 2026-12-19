@@ -91,14 +91,39 @@ export default [
       await ctx.selectOpponent("random");
       await ctx.train(20);
       const info = await ctx.eval(() => ({
-        codes: [...document.querySelectorAll(".code")].map((c) => c.textContent.trim()),
+        // Each box's position is drawn as a small 3×3 board, read here from where the squares land.
+        entries: [...document.querySelectorAll("#box-panel .box-entry")].map((entry) => {
+          const board = entry.querySelector(".box-head .mini-board");
+          if (!board) return null;
+          const rects = [...board.querySelectorAll(".mini-cell")].map((c) => c.getBoundingClientRect());
+          const { width, height } = board.getBoundingClientRect();
+          return {
+            hidden: board.getAttribute("aria-hidden"),
+            text: board.textContent.trim(),
+            width,
+            height,
+            columns: new Set(rects.map((r) => Math.round(r.left))).size,
+            rows: new Set(rects.map((r) => Math.round(r.top))).size,
+            marks: [...board.querySelectorAll(".mini-cell")].map((c) =>
+              c.querySelector("svg.mark circle") ? "◯" : c.querySelector("svg.mark line") ? "✕" : "·").join(""),
+            spoken: entry.querySelector(".box-head .sr-only")?.textContent.trim() || "",
+          };
+        }),
         legend: document.querySelector("#box-panel .box-legend")?.textContent.replace(/\s+/g, " ").trim() || null,
         ledger: [...document.querySelectorAll("#box-panel .bead-ledger .sq-label")].map((l) => l.textContent.trim()),
       }));
-      ctx.assert(info.codes.length > 0, "No position codes are shown");
-      const bad = info.codes.filter((c) => /[XO]/.test(c));
-      ctx.assert(bad.length === 0, `Position codes still use X/O: ${bad.join(", ")}`);
-      ctx.assert(info.codes.every((c) => /^[◯✕·]{9}$/.test(c)), `Unexpected codes: ${info.codes.join(", ")}`);
+      ctx.assert(info.entries.length > 0, "No boxes are shown");
+      for (const [k, e] of info.entries.entries()) {
+        ctx.assert(e, `Entry ${k + 1} has no 3×3 board in its heading`);
+        ctx.assert(e.rows === 3 && e.columns === 3 && e.marks.length === 9, `Entry ${k + 1} is ${e.rows}×${e.columns}, not 3×3`);
+        ctx.assert(Math.abs(e.width - e.height) < 1, `Entry ${k + 1} is not square: ${e.width}×${e.height}`);
+        ctx.assert(e.hidden === "true" && e.text === "", `Entry ${k + 1} should hold drawn marks only: "${e.text}"`);
+        // The drawing and its spoken equivalent say the same thing.
+        const on = (who) => (new RegExp(`${who} on box squares? ([0-9, ]+)`).exec(e.spoken)?.[1] || "").split(",").map(Number).filter(Boolean);
+        const expected = Array.from({ length: 9 }, (_, i) =>
+          on("MENACE").includes(i + 1) ? "◯" : on("opponent").includes(i + 1) ? "✕" : "·").join("");
+        ctx.assert(/^Position: /.test(e.spoken) && e.marks === expected, `Entry ${k + 1} draws ${e.marks} but says "${e.spoken}"`);
+      }
       ctx.assert(info.legend && /◯ MENACE/.test(info.legend) && /✕ opponent/.test(info.legend), `Missing legend: ${info.legend}`);
       ctx.assert(info.ledger.every((l) => /^box square [1-9]/.test(l)), `Unqualified ledger rows: ${info.ledger.join(" | ")}`);
     },

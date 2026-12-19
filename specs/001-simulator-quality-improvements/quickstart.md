@@ -64,7 +64,7 @@ The script starts Chrome with a temporary profile, opens `file://…/index.html`
 | `load-reject` | Load each invalid fixture | A plain message is shown and the state is unchanged | SC-010 |
 | `drawer` | Train 500, open the drawer, filter 7th + "Only empty", sort by Most beads | The count line matches the number of matching cards, the order is right, and "Used last game" is marked | FR-028–FR-033 |
 | `no-network` | Record `Network.requestWillBeSent` events for the whole run | No request other than the page's own `file://` URL | FR-039 |
-| `glyphs` | Train 20 | Position codes use ◯ ✕ ·, a legend is shown, and ledger rows say "box square n" | FR-007, FR-009 |
+| `glyphs` | Train 20 | Each box's position is a square 3×3 board with ◯ ✕ marks that match its spoken text, a legend is shown, and ledger rows say "box square n" | FR-007, FR-009 |
 | `opening-empty` | Load `tests/fixtures/saves/valid/empty-opening.json`, then Run 100 | The page says MENACE can't start a game and offers reset or load. Training stops after 1 of 100 games. | FR-004, FR-006 |
 | `contrast-dialog-light`, `contrast-dialog-dark`, `keyboard-controls`, `narrow-320-dialog` | The FR-041 sweep: the dialog's text contrast, keyboard use of the bead rule, dialog, drawer and save controls, and the dialog at 320 px | All pass | FR-041 |
 | `perf-training`, `perf-drawer`, `perf-save-load` | 500 games against the perfect player; opening a 304-box drawer; parsing and saving a 10,000-game MENACE | < 3 s with no task over 50 ms; < 16 ms; < 200 ms | Plan budgets |
